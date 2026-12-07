@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.secret_key
+mycelscan.db
+Thumbs.db
+
+# Cloudflare / Node
+node_modules/
+.wrangler/
+.dev.vars*

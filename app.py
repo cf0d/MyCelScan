@@ -49,7 +49,8 @@ MAX_UPLOAD_BYTES = 1024 * 1024 * 1024   # 1 GB
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-app.secret_key = os.environ.get("MYCELSCAN_SECRET", "mycelscan-dev-key")
+# Without MYCELSCAN_SECRET a random key is used, so sessions reset on restart.
+app.secret_key = os.environ.get("MYCELSCAN_SECRET") or os.urandom(32).hex()
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -414,6 +415,11 @@ def api_recent():
          "classification": r["classification"]}
         for r in rows
     ])
+
+
+@app.route("/healthz")
+def healthz():
+    return "ok", 200
 
 
 @app.errorhandler(413)
