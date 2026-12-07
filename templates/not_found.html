@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}MycelScan - Not found{% endblock %}
+{% block crumb %}Scanning{% endblock %}
+{% block heading %}Not found{% endblock %}
+{% block topbadge %}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty">
+      That scan doesn't exist, or it isn't one of yours.
+      <a href="{{ url_for('history') }}">Back to scan history</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

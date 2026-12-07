@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% set is_malware = scan['classification'] == 'MALWARE' %}
+{% set conf = scan['confidence'] %}
+{% block title %}MycelScan — {{ scan['fileName'] }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('history') }}" style="color:inherit">Scan history</a> › Scan record{% endblock %}
+{% block heading %}Scan result{% endblock %}
+
+{% block content %}
+
+<div class="verdict-banner {{ 'is-malware' if is_malware else 'is-benign' }}">
+  <div class="verdict-icon">
+    {% if is_malware %}
+      <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    {% else %}
+      <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+    {% endif %}
+  </div>
+  <div class="verdict-main">
+    <p class="verdict-label">RESULT</p>
+    <h2>{{ 'Malware detected' if is_malware else 'No malware found' }}</h2>
+    <p>
+      <span class="mono">{{ scan['fileName'] }}</span>
+      {% if is_malware %}
+        matched patterns the model learned from known malware.<br>Do not run this file.
+      {% else %}
+        looked like a benign program to the model.
+      {% endif %}
+    </p>
+  </div>
+  {% if conf is not none %}
+    <div class="verdict-score">
+      <div class="big">{{ '%.1f'|format(conf) }}%</div>
+      <div class="cap">model confidence</div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="split">
+
+  <div class="card">
+    <div class="card-head"><h2>What the model saw</h2></div>
+    <div class="card-body">
+      <div class="saw">
+        <div class="saw-figure">
+          {% if scan['thumbnail'] %}
+            <img src="{{ scan['thumbnail'] }}" alt="Thumbnail of the grayscale image">
+          {% endif %}
+          <div class="cap">
+            <span>Stored thumbnail</span>
+            {% if scan['imageWidth'] %}
+              <span class="mono">{{ scan['imageWidth'] }} × {{ scan['imageHeight'] }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          {% if conf is not none %}
+            {% set winner = 'Malware' if is_malware else 'Benign' %}
+            {% set loser = 'Benign' if is_malware else 'Malware' %}
+            <div class="bar-row">
+              <span>{{ winner }}</span>
+              <span class="bar-track"><span class="bar-fill {{ 'is-malware' if is_malware else 'is-benign' }}" style="width:{{ conf }}%"></span></span>
+              <span class="pct">{{ '%.1f'|format(conf) }}%</span>
+            </div>
+            <div class="bar-row">
+              <span>{{ loser }}</span>
+              <span class="bar-track"><span class="bar-fill {{ 'is-benign' if is_malware else 'is-malware' }}" style="width:{{ [100 - conf, 0.6]|max }}%"></span></span>
+              <span class="pct">{{ '%.1f'|format(100 - conf) }}%</span>
+            </div>
+          {% endif %}
+          <p class="read-note">
+            The original file was never stored, so only this small thumbnail
+            of its byte image was kept. With two classes the probabilities
+            add up to 100%, so the second bar is 100% minus the confidence.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-head"><h2>File details</h2></div>
+      <div class="card-body" style="padding-top:8px;padding-bottom:12px">
+        <dl style="margin:0">
+          <div class="detail"><dt>File name</dt><dd>{{ scan['fileName'] }}</dd></div>
+          <div class="detail"><dt>Size</dt><dd>{{ scan['fileSize']|filesize }} ({{ '{:,}'.format(scan['fileSize']) }} bytes)</dd></div>
+          <div class="detail"><dt>Type</dt><dd>{{ scan['fileType'] or '—' }}</dd></div>
+          <div class="detail"><dt>SHA-256</dt><dd>{{ scan['sha256'] or '—' }}</dd></div>
+          <div class="detail"><dt>Scanned</dt><dd>{{ scan['scanDate']|nice_date(True) }}{% if scan['durationMs'] is not none %} · {{ scan['durationMs']|duration }}{% endif %}</dd></div>
+          <div class="detail"><dt>Model</dt><dd>v{{ scan['modelVersion'] or '—' }} ({{ scan['modelArchitecture'] or 'ResNet18' }})</dd></div>
+          {% if scan['userName'] %}
+            <div class="detail"><dt>Scanned by</dt><dd>{{ scan['userName'] }}</dd></div>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      {% if is_malware %}
+        <div class="card-head"><h2>What to do next</h2></div>
+      {% endif %}
+      <div class="card-body">
+        {% if is_malware %}
+          <ul class="advice">
+            <li>Do not open or run the file.</li>
+            <li>Delete it from your device or hand it to your IT/security team.</li>
+            <li>If you believe this is a mistake, ask an analyst to review the scan.</li>
+          </ul>
+        {% else %}
+          <div class="caution">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>A benign result does not guarantee a file is safe.
+                  Only run software from trusted sources.</span>
+          </div>
+        {% endif %}
+        <div style="display:flex;gap:11px;margin-top:20px;flex-wrap:wrap">
+          <a class="btn btn-dark" href="{{ url_for('index') }}">Scan another file</a>
+          <a class="btn btn-light" href="{{ url_for('history') }}">Back to scan history</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

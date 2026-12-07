@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}MycelScan - Create account{% endblock %}
+{% block crumb %}Account{% endblock %}
+{% block heading %}Create account{% endblock %}
+{% block topbadge %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="card-body">
+      <p class="auth-intro">Create an account to keep a private history of your scans.</p>
+      {% if error %}
+        <div class="alert" style="margin-bottom:16px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span>{{ error }}</span>
+        </div>
+      {% endif %}
+      <form method="post" action="{{ url_for('register') }}">
+        <div class="field">
+          <label for="name">Name</label>
+          <input type="text" id="name" name="name" value="{{ name }}" maxlength="100" autocomplete="name" required autofocus>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" required>
+          <p class="hint">At least 6 characters.</p>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input type="password" id="confirm" name="confirm" autocomplete="new-password" required>
+        </div>
+        <button class="btn btn-dark" type="submit" style="width:100%;margin-top:6px">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    </div>
+  </div>
+</div>
+<style>
+  .auth-wrap { max-width: 420px; margin: 10px auto 0; }
+  .auth-card { width: 100%; }
+  .auth-intro { color: var(--ink-soft, #666); margin: 0 0 20px; font-size: 14.5px; }
+  .auth-switch { text-align: center; margin: 18px 0 0; font-size: 14px; color: var(--ink-soft, #666); }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+  .field input { width: 100%; padding: 11px 13px; font: inherit; font-size: 14.5px; border: 1px solid var(--line-strong, #cfcfca); border-radius: var(--r-input, 10px); background: var(--surface, #fff); box-sizing: border-box; }
+  .field input:focus { outline: 2px solid #2f7a4f33; border-color: #2f7a4f; }
+  .field .hint { font-size: 12.5px; color: var(--ink-soft, #888); margin: 6px 0 0; }
+</style>
+{% endblock %}

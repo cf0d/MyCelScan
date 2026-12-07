@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}MycelScan — Scan history{% endblock %}
+{% block crumb %}Scanning{% endblock %}
+{% block heading %}Scan history{% endblock %}
+
+{% block content %}
+
+<section class="stats">
+  <div class="card stat">
+    <div class="k">Files scanned</div>
+    <div class="v">{{ stats['total_scans'] }}</div>
+    <div class="s">All time</div>
+  </div>
+  <div class="card stat">
+    <div class="k">Malware detected</div>
+    <div class="v is-malware">{{ stats['malware'] }}</div>
+    <div class="s">{{ '%.1f'|format(stats['malware_rate']) }}% of scans</div>
+  </div>
+  <div class="card stat">
+    <div class="k">Average scan time</div>
+    <div class="v">{{ (stats['avg_seconds'] * 1000)|duration if stats['total_scans'] else '—' }}</div>
+    <div class="s">Files up to {{ max_mb }} MB</div>
+  </div>
+</section>
+
+<section class="card">
+
+  <form class="toolbar" method="get" action="{{ url_for('history') }}">
+    <div class="segmented">
+      <a href="{{ url_for('history', q=search) }}"
+         class="{% if not verdict %}here{% endif %}">All</a>
+      <a href="{{ url_for('history', verdict='MALWARE', q=search) }}"
+         class="{% if verdict == 'MALWARE' %}here{% endif %}">Malware</a>
+      <a href="{{ url_for('history', verdict='BENIGN', q=search) }}"
+         class="{% if verdict == 'BENIGN' %}here{% endif %}">Benign</a>
+    </div>
+
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search" name="q" value="{{ search }}"
+             placeholder="Search file name or SHA-256">
+      {% if verdict %}<input type="hidden" name="verdict" value="{{ verdict }}">{% endif %}
+    </label>
+
+    {% if search or verdict %}
+      <a class="link-quiet" href="{{ url_for('history') }}">Clear filters</a>
+    {% endif %}
+  </form>
+
+  {% if scans %}
+    <table class="records">
+      <thead>
+        <tr>
+          <th>FILE</th>
+          <th>VERDICT</th>
+          <th>CONFIDENCE</th>
+          <th>SIZE</th>
+          <th>SCANNED</th>
+          <th>MODEL</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+          <tr class="is-link" data-href="{{ url_for('scan_detail', result_id=s['resultID']) }}">
+            <td>
+              <a class="rowlink filecell" href="{{ url_for('scan_detail', result_id=s['resultID']) }}">
+                {% if s['thumbnail'] %}
+                  <img class="thumb" src="{{ s['thumbnail'] }}" alt="">
+                {% else %}
+                  <span class="thumb"></span>
+                {% endif %}
+                <div>
+                  <div class="n">{{ s['fileName'] }}</div>
+                  {% if s['sha256'] %}
+                    <div class="h">{{ s['sha256'][:4] }}…{{ s['sha256'][-4:] }}</div>
+                  {% endif %}
+                </div>
+              </a>
+            </td>
+            <td>
+              <span class="tag {% if s['classification'] == 'MALWARE' %}tag-malware{% else %}tag-benign{% endif %}">
+                {{ s['classification']|capitalize }}
+              </span>
+            </td>
+            <td class="nowrap">
+              {% if s['confidence'] is not none %}{{ '%.1f'|format(s['confidence']) }}%{% else %}—{% endif %}
+            </td>
+            <td class="nowrap">
+              {{ s['fileSize']|filesize }}
+            </td>
+            <td class="nowrap muted">{{ s['scanDate']|nice_date }}</td>
+            <td class="nowrap mono muted">v{{ s['modelVersion'] or '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty">
+      {% if search or verdict %}
+        No scans match that filter. <a href="{{ url_for('history') }}">Show all</a>
+      {% else %}
+        Nothing scanned yet. <a href="{{ url_for('index') }}">Scan a file</a> and it will appear here.
+      {% endif %}
+    </div>
+  {% endif %}
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Clicking anywhere on a row opens that scan.
+  document.querySelectorAll("tr.is-link").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      if (!e.target.closest("a")) window.location = row.dataset.href;
+    });
+  });
+</script>
+{% endblock %}

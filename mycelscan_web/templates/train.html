@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}MycelScan — Train model{% endblock %}
+{% block crumb %}Cyber analyst{% endblock %}
+{% block heading %}Train model{% endblock %}
+
+{% block topbadge %}
+  {% if active_model %}
+    <span class="badge"><span class="dot"></span> Active model v{{ active_model['version'] }}</span>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="split">
+
+  <!-- ===================== left column ===================== -->
+  <div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-head">
+        <h2>1 · Training dataset</h2>
+        <span class="tag tag-benign" style="margin-left:auto" id="labelChip">Checking…</span>
+      </div>
+      <div class="card-body">
+
+        {% for d in datasets %}
+          <div class="filecard" style="margin-top:0;margin-bottom:12px;border-style:dashed">
+            <div class="fileicon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                   stroke="{% if d['kind'] == 'malware' %}#C0392B{% else %}#2F7A4F{% endif %}"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div class="meta">
+              <div class="filename" style="font-family:Inter,sans-serif;font-weight:600">{{ d['name'] }}</div>
+              <div class="filesub mono">{{ d['path'] or '—' }}</div>
+            </div>
+            <div style="font-weight:600;white-space:nowrap" data-count="{{ d['path'] }}">
+              {{ d['sampleCount'] or 0 }} files
+            </div>
+          </div>
+        {% endfor %}
+
+        <p class="muted" style="font-size:13.5px;margin:14px 0 0">
+          Counts come from the database. Press Check dataset to count what is
+          actually on disk now.
+        </p>
+        <button class="btn btn-light" type="button" id="checkBtn" style="margin-top:12px">
+          Check dataset
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>2 · Training settings</h2></div>
+      <div class="card-body">
+        <div class="grid3">
+          <div class="field">
+            <label for="arch">Model</label>
+            <select id="arch">
+              <option value="resnet18">ResNet18 (transfer learning)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imgsize">Image size</label>
+            <select id="imgsize">
+              <option value="224">224 × 224</option>
+              <option value="128">128 × 128</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="split">Train / validation split</label>
+            <select id="split">
+              <option value="80">80 / 20</option>
+              <option value="70">70 / 30</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="epochs">Epochs</label>
+            <input type="number" id="epochs" value="10" min="1" max="100">
+          </div>
+          <div class="field">
+            <label for="batch">Batch size</label>
+            <input type="number" id="batch" value="32" min="1" max="256">
+          </div>
+          <div class="field">
+            <label for="lr">Learning rate</label>
+            <input type="number" id="lr" value="0.001" step="0.0001" min="0.00001">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== right column ===================== -->
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <h2>3 · Training run</h2>
+        <span class="tag tag-quiet" style="margin-left:auto" id="runChip">Not started</span>
+      </div>
+      <div class="card-body">
+
+        <div id="runIdle">
+          <p class="muted" style="margin:0 0 18px">
+            Training runs on this machine using the GPU. A run over the balanced
+            set takes a couple of minutes; the full dataset takes considerably
+            longer.
+          </p>
+          <button class="btn btn-dark" type="button" id="startBtn" style="width:100%">
+            Start training
+          </button>
+          <p class="muted" style="font-size:13px;margin:14px 0 0">
+            Launching a run from this page is not wired up yet. Until it is, train
+            from the terminal with <span class="mono">python Train.py</span>, then
+            record the new version on the Evaluate model page.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:20px">
+      <div class="card stat">
+        <div class="k">Training images</div>
+        <div class="v" id="nTrain">—</div>
+      </div>
+      <div class="card stat">
+        <div class="k">Validation images</div>
+        <div class="v" id="nVal">—</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .grid3 .field { margin-bottom: 0; }
+  .grid3 select, .grid3 input {
+    width: 100%; padding: 11px 13px; font: inherit; font-size: 14.5px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-input);
+    background: var(--surface);
+  }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function checkDataset() {
+  const chip = $("labelChip");
+  chip.className = "tag tag-quiet";
+  chip.textContent = "Checking…";
+
+  try {
+    const d = await (await fetch("/api/dataset")).json();
+
+    document.querySelectorAll("[data-count]").forEach((el) => {
+      const path = el.getAttribute("data-count");
+      if (d.counts[path] !== undefined) {
+        el.textContent = d.counts[path].toLocaleString() + " files";
+      }
+    });
+
+    const split = Number($("split").value) / 100;
+    $("nTrain").textContent = Math.round(d.total * split).toLocaleString();
+    $("nVal").textContent   = (d.total - Math.round(d.total * split)).toLocaleString();
+
+    if (d.missing.length) {
+      chip.className = "tag tag-malware";
+      chip.textContent = d.missing.length + " folder(s) missing";
+    } else {
+      chip.className = "tag tag-benign";
+      chip.textContent = "Labels checked";
+    }
+  } catch (err) {
+    chip.className = "tag tag-malware";
+    chip.textContent = "Check failed";
+  }
+}
+
+$("checkBtn").addEventListener("click", checkDataset);
+$("split").addEventListener("change", checkDataset);
+checkDataset();
+
+$("startBtn").addEventListener("click", () => {
+  $("runChip").className = "tag tag-amber";
+  $("runChip").textContent = "Not available yet";
+});
+</script>
+{% endblock %}

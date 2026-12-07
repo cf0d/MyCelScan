@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MycelScan — Analyst sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="signin-page">
+  <div class="signin-card">
+
+    <div class="mark">{% with size = 86 %}{% include "_logo.html" %}{% endwith %}</div>
+    <div class="wordmark">MYCEL<span class="dim">SCAN</span></div>
+
+    <h1>Analyst sign in</h1>
+    <p class="sub">Model training and evaluation are restricted to cyber analysts.</p>
+
+    {% if error %}
+      <div class="signin-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('signin') }}">
+      <div class="field">
+        <label for="email">Work email</label>
+        <input type="email" id="email" name="email"
+               value="{{ request.form.get('email', '') }}"
+               placeholder="analyst@mycelscan.local" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+
+      <button class="btn btn-dark" type="submit">Sign in</button>
+    </form>
+
+    <a class="signin-back" href="{{ url_for('index') }}">Back to file scanning</a>
+
+    <p class="hint">
+      Default account: analyst@mycelscan.local / mycelscan
+    </p>
+
+  </div>
+</div>
+
+</body>
+</html>

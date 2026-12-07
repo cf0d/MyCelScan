@@ -1,0 +1,4 @@
+{# MycelScan mark - the real logo at static/img/logo.png #}
+{% set s = ((size|default(38)) * 1.25) | round | int %}
+<img class="mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="MycelScan"
+     style="width:{{ s }}px;height:{{ s }}px;object-fit:contain">
